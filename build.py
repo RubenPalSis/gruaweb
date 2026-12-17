@@ -7,13 +7,16 @@ Los textos traducibles se escriben con L("español", "català", "english").
 """
 import json
 import re
-from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
 # ---------------- CONFIGURACIÓN ----------------
 SITE = "https://gruaspl.es"  # <- cambia por tu dominio real (sin / final)
 NAME = "PL Grúas"
+COPYRIGHT_YEAR = 2026  # año de referencia; se actualiza al cargar la página
+GOOGLE_PROFILE = "https://www.google.com/maps/search/?api=1&query=Gr%C3%BAas%20PL%20Cornell%C3%A0&query_place_id=ChIJV1R4aejRxwIRuLQHQXLjIdo"
+COVERAGE_MAP = "https://www.openstreetmap.org/#map=10/41.360/2.080"
+DGT_V16 = "https://www.dgt.es/muevete-con-seguridad/tecnologia-e-innovacion-en-carretera/Dispositivos-de-presenalizacion-V16/"
 PHONE_INTL = "+34671448639"
 PHONE_TXT = "671 44 86 39"
 PHONE_FULL = "+34 671 44 86 39"
@@ -28,7 +31,6 @@ EMAIL = "gruaspl@gmail.com"
 # -----------------------------------------------
 
 ROOT = Path(__file__).parent
-TODAY = date.today().isoformat()
 
 # ---------------- IDIOMAS ----------------
 LANGS = {  # el primero es el idioma por defecto y va en la raíz
@@ -349,11 +351,32 @@ ZONES = [
                  "We cover Cerdanyola del Vallès, Bellaterra and the UAB area with a 24-hour tow truck, including on the AP-7 and C-58.")),
 ]
 
+CONTACT_PROMISE = L(
+    "Atendemos 24 horas. Te confirmamos disponibilidad, tiempo estimado y precio antes de enviar la grúa.",
+    "Atenem les 24 hores. Et confirmem la disponibilitat, el temps estimat i el preu abans d’enviar la grua.",
+    "We answer 24 hours a day. We confirm availability, estimated arrival time and price before dispatching a tow truck.")
+ROAD_SAFETY = L(
+    "Señaliza el vehículo con la baliza V-16 conectada sin salir para colocarla. Si puedes llegar a un lugar seguro sin pisar carriles ni arcén, sal por el lado contrario al tráfico. Si no puedes salir con seguridad, quédate dentro con el cinturón abrochado.",
+    "Senyalitza el vehicle amb la balisa V-16 connectada sense sortir per col·locar-la. Si pots arribar a un lloc segur sense trepitjar carrils ni voral, surt pel costat contrari al trànsit. Si no pots sortir amb seguretat, queda’t a dins amb el cinturó cordat.",
+    "Signal the vehicle using a connected V-16 beacon without getting out to place it. If you can reach a safe place without stepping into a traffic lane or onto the shoulder, exit on the side away from traffic. If you cannot exit safely, stay inside with your seat belt fastened.")
+ROAD_SAFETY_FAQ = L(*[
+    ROAD_SAFETY[lang] + " " + next_step for lang, next_step in zip(
+        LANGS, ("Pide asistencia cuando estés a salvo.", "Demana assistència quan estiguis fora de perill.", "Call for assistance once you are safe."))
+])
+PUNCTURE_SAFETY_FAQ = L(*[
+    ROAD_SAFETY_FAQ[lang] + " " + extra for lang, extra in zip(
+        LANGS, ("No intentes cambiar la rueda en un carril ni en el arcén.", "No intentis canviar la roda en un carril ni al voral.", "Do not try to change the wheel in a traffic lane or on the shoulder."))
+])
+WA_LOCATION = L("Enviar ubicación por WhatsApp", "Enviar ubicació per WhatsApp", "Send location via WhatsApp")
+REVIEWS = L("Ver reseñas en Google", "Veure ressenyes a Google", "Read reviews on Google")
+PARTNER_SHORT = L(
+    "Si te atiende un colaborador, él realiza y cobra el servicio.",
+    "Si t’atén un col·laborador, ell fa i cobra el servei.",
+    "If a partner takes your job, they provide the service and bill you directly.")
+
 FAQ = [
     (L("¿Cuánto tarda la grúa?", "Quant triga la grua?", "How long does the tow truck take?"),
-     L("Salimos en cuanto nos llamas o nos envías tu ubicación por WhatsApp. Te damos la hora estimada de llegada al momento.",
-       "Sortim tan bon punt ens truques o ens envies la teva ubicació per WhatsApp. Et donem l'hora estimada d'arribada a l'instant.",
-       "We set off as soon as you call or send us your location on WhatsApp. We'll give you an estimated arrival time straight away.")),
+     CONTACT_PROMISE),
     (L("¿Cuánto cuesta una grúa en Barcelona?", "Quant costa una grua a Barcelona?", "How much does a tow truck cost in Barcelona?"),
      L("Depende de la distancia, el vehículo y la hora. Mándanos ubicación y destino por WhatsApp y te damos un precio cerrado y sin compromiso antes de salir.",
        "Depèn de la distància, el vehicle i l'hora. Envia'ns ubicació i destinació per WhatsApp i et donem un preu tancat i sense compromís abans de sortir.",
@@ -370,9 +393,7 @@ FAQ = [
        "You can book the service privately: the professional who carries it out will give you an invoice so you can claim it from your insurer.")),
     (L("¿Qué hago si me quedo parado en una ronda o autopista?", "Què faig si em quedo aturat en una ronda o autopista?",
        "What should I do if I break down on a ring road or motorway?"),
-     L("Ponte el chaleco, activa la baliza V-16, sal detrás del guardarraíl y llámanos. Cubrimos rondas, Gran Via, Diagonal, C-31, C-32, C-58, A-2, AP-7 y B-23.",
-       "Posa't l'armilla, activa la balisa V-16, surt darrere de la tanca de seguretat i truca'ns. Cobrim rondes, Gran Via, Diagonal, C-31, C-32, C-58, A-2, AP-7 i B-23.",
-       "Put on your hi-vis vest, switch on your V-16 beacon, get behind the crash barrier and call us. We cover the ring roads, Gran Via, Diagonal, C-31, C-32, C-58, A-2, AP-7 and B-23.")),
+     ROAD_SAFETY_FAQ),
 ]
 
 
@@ -396,9 +417,7 @@ SERVICE_PAGES = {
                "If you've filled up with the wrong fuel, don't start the engine: we'll take it to the garage.")),
         ],
         faq=[(L("¿Qué hago si me quedo sin gasolina en la ronda?", "Què faig si em quedo sense benzina a la ronda?", "What should I do if I run out of fuel on the ring road?"),
-              L("Sal del carril si puedes, ponte el chaleco, activa la baliza V-16 y llámanos.",
-                "Surt del carril si pots, posa't l'armilla, activa la balisa V-16 i truca'ns.",
-                "Get out of the lane if you can, put on your hi-vis vest, switch on your V-16 beacon and call us.")),
+              ROAD_SAFETY_FAQ),
              (L("¿Y si he echado gasolina en un diésel?", "I si he posat benzina en un dièsel?", "What if I've put petrol in a diesel?"),
               L("No arranques el motor. Lo llevamos en grúa al taller para vaciar el depósito.",
                 "No engeguis el motor. El portem amb grua al taller per buidar el dipòsit.",
@@ -521,9 +540,7 @@ SERVICE_PAGES = {
                "If the puncture repair kit isn't enough, we'll take you to the garage.")),
         ],
         faq=[(L("¿Qué hago si pincho en la autopista?", "Què faig si punxo a l'autopista?", "What should I do if I get a flat on the motorway?"),
-              L("Sal de la calzada si puedes, ponte el chaleco, coloca la señal V-16 y espera detrás del guardarraíl. Llámanos y no intentes cambiar la rueda en el carril.",
-                "Surt de la calçada si pots, posa't l'armilla, col·loca el senyal V-16 i espera darrere de la tanca de seguretat. Truca'ns i no intentis canviar la roda al carril.",
-                "Pull off the carriageway if you can, put on your hi-vis vest, switch on your V-16 beacon and wait behind the crash barrier. Call us and don't try to change the wheel in the lane.")),
+              PUNCTURE_SAFETY_FAQ),
              (L("¿Cambiáis ruedas de furgonetas?", "Canvieu rodes de furgonetes?", "Do you change van tyres?"),
               L("Sí, cambiamos ruedas de turismos, SUV y furgonetas.", "Sí, canviem rodes de turismes, SUV i furgonetes.", "Yes, we change wheels on cars, SUVs and vans."))]),
     "grua-motos-barcelona": dict(
@@ -742,8 +759,7 @@ def business():
         "image": [f"{SITE}/img/og-image.jpg", f"{SITE}/img/logo-claro.png", f"{SITE}/img/logo-oscuro.png"],
         "priceRange": "€€",
         "currenciesAccepted": "EUR",
-        "address": {"@type": "PostalAddress", "addressLocality": "Barcelona", "addressRegion": "Cataluña", "addressCountry": "ES"},
-        "geo": {"@type": "GeoCoordinates", "latitude": 41.3874, "longitude": 2.1686},
+        "address": {"@type": "PostalAddress", "addressLocality": "Cornellà de Llobregat", "addressRegion": "Cataluña", "addressCountry": "ES"},
         "openingHoursSpecification": [{
             "@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
@@ -755,7 +771,7 @@ def business():
         "hasOfferCatalog": {"@type": "OfferCatalog",
                             "name": t(L("Servicios de grúa y asistencia en carretera", "Serveis de grua i assistència en carretera", "Towing and roadside assistance services")),
                             "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": t(s[1]), "description": t(s[2])}} for s in SERVICES]},
-        "sameAs": [],
+        "sameAs": [GOOGLE_PROFILE],
     }
 
 
@@ -802,9 +818,7 @@ def head(title, desc, path, extra_ld=(), robots="index, follow, max-image-previe
 <meta name="theme-color" content="#0f0f10">
 <meta name="format-detection" content="telephone=yes">
 <meta name="geo.region" content="ES-CT">
-<meta name="geo.placename" content="Barcelona">
-<meta name="geo.position" content="41.3874;2.1686">
-<meta name="ICBM" content="41.3874, 2.1686">
+
 {gsc}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="{LANGS[CUR]["locale"]}">
@@ -842,7 +856,7 @@ def head(title, desc, path, extra_ld=(), robots="index, follow, max-image-previe
    <li><a href="{lp("/")}#como-funciona">{t(UI["m_como"])}</a></li><li><a href="{lp("/")}#preguntas">{t(UI["m_faq"])}</a></li><li><a href="{lp("/")}#contacto">{t(UI["m_cont"])}</a></li>
   </ul></nav>
   <div class="nav-r">
-   <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar">{ICON["tel"]}<span>{PHONE_TXT}</span></a>
+   <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar" aria-label="{t(UI["call_now"])}">{ICON["tel"]}<span>{PHONE_TXT}</span></a>
    {lang_switch(path if alternates else None)}
   </div>
  </div>
@@ -874,6 +888,7 @@ def foot(wa_url=None):
   <a class="phone-big" href="tel:{PHONE_INTL}" data-track="click_llamar">{PHONE_FULL}</a>
   <div class="ctas">
    <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar">{ICON["tel"]} {t(UI["call_now"])}</a>
+   {wa_cta(wa_url)}
   </div>
   <p class="nota"><b>{t(UI["important"])}:</b> {t(NOTA_COLABORADORES)}</p>
  </div>
@@ -893,24 +908,35 @@ def foot(wa_url=None):
      <li>{SICON["reloj"]}<span><b>{t(UI["h24"])}</b>{t(UI["d365"])}</span></li>
      <li>{ICON["tel"]}<span><b><a href="tel:{PHONE_INTL}" data-track="click_llamar">{PHONE_FULL}</a></b>{t(UI["telwa"])}</span></li>
      <li>{SICON["pin"]}<span><b>Barcelona</b>{t(UI["amb"])}</span></li>
+     <li>{SICON["escudo"]}<span><b><a href="{GOOGLE_PROFILE}">{t(REVIEWS)}</a></b></span></li>
     </ul>
    </div>
   </div>
-  <div class="legal"><span>© <span id="year">{date.today().year}</span> {NAME}</span>
+  <div class="legal"><span>© <span id="year">{COPYRIGHT_YEAR}</span> {NAME}</span>
    <nav class="flegal" aria-label="{t(UI["legal_nav"])}">{" | ".join([f'<a href="{lp(f"/{s}/")}">{t(ti)}</a>' for s, ti in LEGAL] + ([f'<button type="button" class="ck-open">{t(UI["ck_cfg"])}</button>'] if GA4_ID else []))}</nav></div>
  </div>
 </footer>
 <a class="wa-float" href="{wa_url}" target="_blank" rel="noopener" aria-label="{t(UI["wa_aria"])}" data-track="click_whatsapp"><span class="wa-ic">{ICON["wa"]}</span><span class="wa-txt"><small>{t(UI["wa_q"])}</small>{t(UI["wa_w"])}</span></a>
-{ck_banner()}<script src="/js/main.js" defer></script>
+{ck_banner()}
+<div class="mobile-contact" role="group" aria-label="{t(UI["m_cont"])}">
+ <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar">{ICON["tel"]}<span>{t(UI["call_now"])}</span></a>
+ {wa_cta(wa_url)}
+</div>
+<script src="/js/main.js" defer></script>
 </body>
 </html>
 """
 
 
-def ctas():
+def wa_cta(url):
+    return f'<a class="btn btn-wa" href="{url}" target="_blank" rel="noopener" data-track="click_whatsapp">{ICON["wa"]}<span>{t(WA_LOCATION)}</span></a>'
+
+
+def ctas(url=None):
     return f"""<div class="ctas">
- <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar">{ICON["tel"]} {t(UI["call"])}: {PHONE_TXT}</a>
-</div>"""
+ <a class="btn btn-y" href="tel:{PHONE_INTL}" data-track="click_llamar">{ICON["tel"]} {t(UI["call_now"])} · {PHONE_TXT}</a>
+ {wa_cta(url or wa())}
+</div><p class="contact-note">{t(PARTNER_SHORT)} <a href="{lp("/condiciones-servicio/")}">{t(L("Condiciones", "Condicions", "Terms"))}</a></p>"""
 
 
 def services_html(h="h3", skip=None):
@@ -973,15 +999,13 @@ def index():
 <section class="hero">
  <div class="wrap grid">
   <div>
-   <span class="badge"><span class="dot"></span> {t(L("Disponibles ahora · 24h", "Disponibles ara · 24h", "Available now · 24h"))}</span>
+   <span class="badge"><span class="dot"></span> {t(L("Atención 24h", "Atenció 24h", "24h assistance"))}</span>
    <h1>{t(L('Grúa 24 horas en <span class="hl">Barcelona</span>', 'Grua 24 hores a <span class="hl">Barcelona</span>', '24-hour tow truck in <span class="hl">Barcelona</span>'))}</h1>
-   <p class="lead">{t(L("Avería, accidente, batería o pinchazo. Salimos al momento, de día y de noche.",
-                        "Avaria, accident, bateria o punxada. Sortim a l'instant, de dia i de nit.",
-                        "Breakdown, accident, flat battery or flat tyre. We set off right away, day or night."))}</p>
+   <p class="lead">{t(CONTACT_PROMISE)}</p>
    {ctas()}
   </div>
   <div class="hero-logo">
-   <picture><source srcset="/img/logo-negro.webp" type="image/webp"><img src="/img/logo-negro.png" alt="{t(L("PL Grúas - servicio de grúa 24H", "PL Grúas - servei de grua 24H", "PL Grúas - 24H tow truck service"))}" width="520" height="520" fetchpriority="high"></picture>
+   <picture><source srcset="/img/logo-negro.webp" type="image/webp"><img src="/img/logo-negro.png" alt="{t(L("PL Grúas - servicio de grúa 24H", "PL Grúas - servei de grua 24H", "PL Grúas - 24H tow truck service"))}" width="520" height="520" decoding="async"></picture>
   </div>
  </div>
 </section>
@@ -989,7 +1013,7 @@ def index():
 <section class="feats" aria-label="{t(L("Por qué elegirnos", "Per què triar-nos", "Why choose us"))}">
  <div class="wrap fgrid4">
   <div class="feat">{SICON["reloj"]}<b>{t(L("24h / 365 días", "24h / 365 dies", "24h / 365 days"))}</b><span>{t(L("Noches y festivos", "Nits i festius", "Nights and holidays"))}</span></div>
-  <div class="feat">{SICON["pin"]}<b>{t(L("Llegada rápida", "Arribada ràpida", "Fast arrival"))}</b><span>{t(L("Barcelona y AMB", "Barcelona i AMB", "Barcelona & metro area"))}</span></div>
+  <div class="feat">{SICON["pin"]}<b>{t(L("Tiempo estimado", "Temps estimat", "Estimated arrival"))}</b><span>{t(L("Barcelona y AMB", "Barcelona i AMB", "Barcelona & metro area"))}</span></div>
   <div class="feat">{SICON["euro"]}<b>{t(L("Precio cerrado", "Preu tancat", "Fixed price"))}</b><span>{t(L("Antes de salir", "Abans de sortir", "Before we set off"))}</span></div>
   <div class="feat">{SICON["escudo"]}<b>{t(L("Grúa de plataforma", "Grua de plataforma", "Flatbed tow truck"))}</b><span>{t(L("Sin dañar tu coche", "Sense danyar el cotxe", "No damage to your car"))}</span></div>
  </div>
@@ -998,7 +1022,7 @@ def index():
 <section class="quick">
  <div class="wrap center">
   <h2>{t(L("¿Qué le pasa a tu coche?", "Què li passa al teu cotxe?", "What's wrong with your car?"))}</h2>
-  <p class="muted">{t(L("Pulsa y te respondemos por WhatsApp al momento.", "Prem i et responem per WhatsApp a l'instant.", "Tap and we'll reply on WhatsApp right away."))}</p>
+  <p class="muted">{t(L("Elige el motivo para preparar tu mensaje de WhatsApp.", "Tria el motiu per preparar el teu missatge de WhatsApp.", "Pick a reason to prepare your WhatsApp message."))}</p>
   <div class="qgrid">{quick}</div>
  </div>
 </section>
@@ -1043,7 +1067,12 @@ def index():
    <h2>{t(L("Grúa en Barcelona y alrededores", "Grua a Barcelona i rodalies", "Tow trucks in Barcelona and surroundings"))}</h2>
    <ul class="zones">{zones}</ul>
   </div>
-  <div class="map"><iframe title="{t(L("Zona de servicio: Barcelona y área metropolitana", "Zona de servei: Barcelona i àrea metropolitana", "Service area: Barcelona and metropolitan area"))}" src="https://www.openstreetmap.org/export/embed.html?bbox=1.76%2C41.20%2C2.35%2C41.55&amp;layer=mapnik&amp;marker=41.3874%2C2.1686" loading="lazy"></iframe></div>
+  <aside class="coverage-card">
+   {SICON["pin"]}
+   <h3>{t(L("Zona de servicio", "Zona de servei", "Service area"))}</h3>
+   <p>{t(L("Asistencia en carretera en Barcelona y el área metropolitana. El domicilio administrativo está en Cornellà de Llobregat; para pedir asistencia, llama o escribe.", "Assistència en carretera a Barcelona i l’àrea metropolitana. El domicili administratiu és a Cornellà de Llobregat; per demanar assistència, truca o escriu.", "Roadside assistance in Barcelona and the metropolitan area. Our administrative address is in Cornellà de Llobregat; call or message us for assistance."))}</p>
+   <div class="coverage-links"><a href="{COVERAGE_MAP}">{t(L("Ver el mapa de la zona", "Veure el mapa de la zona", "View the area map"))}</a><a href="{GOOGLE_PROFILE}">{t(REVIEWS)}</a></div>
+  </aside>
  </div>
 </section>
 
@@ -1051,6 +1080,7 @@ def index():
  <div class="wrap">
   <h2>{t(UI["faq_h"])}</h2>
   {faq_html()}
+  <p class="muted"><a href="{DGT_V16}">{t(L("Guía de la DGT sobre la baliza V-16", "Guia de la DGT sobre la balisa V-16", "DGT guidance on the V-16 beacon (Spanish)"))}</a></p>
  </div>
 </section>
 """
@@ -1061,9 +1091,7 @@ def zone_faq(z):
     n = z["name"]
     return [
         (L(f"¿Cuánto tarda la grúa en llegar a {n}?", f"Quant triga la grua a arribar {en_(n)}?", f"How long does the tow truck take to reach {n}?"),
-         L(f"{n} está {z['near']['es']}. Salimos al momento y te damos la hora estimada al llamar.",
-           f"{n} és {z['near']['ca']}. Sortim a l'instant i et donem l'hora estimada quan truquis.",
-           f"{n} is {z['near']['en']}. We set off right away and give you an estimated arrival time when you call.")),
+         CONTACT_PROMISE),
         (L(f"¿Dónde dais servicio en {n}?", f"On doneu servei {en_(n)}?", f"Where do you operate in {n}?"),
          L(f"En todo el municipio: {z['places']['es']}, y en {z['roads']['es']}.",
            f"A tot el municipi: {z['places']['ca']}, i a {z['roads']['ca']}.",
@@ -1094,11 +1122,10 @@ def zone(z):
 <section class="hero">
  <div class="wrap">
   <nav class="breadcrumb" aria-label="Migas de pan"><a href="{lp("/")}">{t(UI["home"])}</a> › {crumb}</nav>
-  <span class="badge"><span class="dot"></span> {t(L("Disponibles ahora {en}", "Disponibles ara {en}", "Available now {en}"), en=en_(n))}</span>
+  <span class="badge"><span class="dot"></span> {t(L("Atención 24h", "Atenció 24h", "24h assistance"))}</span>
   <h1>{t(L("Grúa 24 horas {en}", "Grua 24 hores {en}", "24-hour tow truck {en}"), en=en_(n, hl=True))}</h1>
   <p class="lead">{t(z["intro"])}</p>
-  {ctas()}
-  <ul class="ticks"><li>{t(L("24h / 365 días", "24h / 365 dies", "24h / 365 days"))}</li></ul>
+  {ctas(wa(lugar=n))}
  </div>
 </section>
 
@@ -1109,6 +1136,15 @@ def zone(z):
  </div>
 </section>
 
+<section class="alt">
+ <div class="wrap">
+  <h2>{t(L("Dónde te atendemos", "On t’atenem", "Where we can help"))}</h2>
+  <div class="incs two">
+   <article class="inc"><span class="tick" aria-hidden="true">✓</span><div><h3>{t(L("Zonas del municipio", "Zones del municipi", "Areas in town"))}</h3><p>{t(z["places"])}.</p></div></article>
+   <article class="inc"><span class="tick" aria-hidden="true">✓</span><div><h3>{t(L("Carreteras y accesos", "Carreteres i accessos", "Roads and access routes"))}</h3><p>{t(z["roads"])}. {t(L("Cuando estés a salvo, indica vía, sentido y punto kilométrico si lo conoces.", "Quan estiguis fora de perill, indica la via, el sentit i el punt quilomètric si el saps.", "Once safe, tell us the road, direction of travel and kilometre marker if known."))}</p></div></article>
+  </div>
+ </div>
+</section>
 <section>
  <div class="wrap">
   <h2>{t(UI["faq_h"])}</h2>
@@ -1144,7 +1180,7 @@ def service_page(slug):
    <span class="badge"><span class="dot"></span> {t(L("Servicio 24h / 365 días", "Servei 24h / 365 dies", "24h service / 365 days"))}</span>
    <h1>{t(sp["h1"])}</h1>
    <p class="lead">{t(sp["intro"])}</p>
-   {ctas()}
+   {ctas(wa(motivo=name.lower()))}
   </div>
   <div class="sicon" aria-hidden="true">{SICON[icon]}</div>
  </div>
@@ -1161,6 +1197,7 @@ def service_page(slug):
  <div class="wrap">
   <h2>{t(UI["faq_h"])}</h2>
   {faq_html(sp["faq"])}
+{f'  <p class="muted"><a href="{DGT_V16}">{t(L("Guía de la DGT sobre la baliza V-16", "Guia de la DGT sobre la balisa V-16", "DGT guidance on the V-16 beacon (Spanish)"))}</a></p>' if slug in ("cambio-rueda-pinchazo-barcelona", "falta-combustible-barcelona") else ""}
  </div>
 </section>
 
@@ -1273,21 +1310,21 @@ def legal_pages():
 <p>Las cookies son pequeños archivos que las webs guardan en tu navegador para funcionar o recordar información sobre tu visita.</p>
 <h2>Cookies que utiliza esta web</h2>
 <p>Esta web no utiliza cookies propias que requieran tu consentimiento.{analytics}</p>
-<p>El mapa de la zona de servicio se muestra desde OpenStreetMap, que puede tratar datos técnicos de la conexión según su propia política de privacidad.</p>
+<p>Si abres el enlace al mapa de la zona, se abrirá OpenStreetMap, que puede tratar datos técnicos de la conexión según su propia política de privacidad.</p>
 <h2>Cómo desactivarlas</h2>
 <p>Puedes bloquear o eliminar las cookies desde la configuración de tu navegador.</p>""", f"""
 <h2>Què són les cookies</h2>
 <p>Les cookies són petits arxius que els webs desen al teu navegador per funcionar o recordar informació sobre la teva visita.</p>
 <h2>Cookies que utilitza aquest web</h2>
 <p>Aquest web no utilitza cookies pròpies que requereixin el teu consentiment.{analytics}</p>
-<p>El mapa de la zona de servei es mostra des d'OpenStreetMap, que pot tractar dades tècniques de la connexió segons la seva pròpia política de privacitat.</p>
+<p>Si obres l’enllaç al mapa de la zona, s’obrirà OpenStreetMap, que pot tractar dades tècniques de la connexió segons la seva pròpia política de privacitat.</p>
 <h2>Com desactivar-les</h2>
 <p>Pots bloquejar o eliminar les cookies des de la configuració del teu navegador.</p>""", f"""
 <h2>What are cookies</h2>
 <p>Cookies are small files that websites store in your browser in order to work or remember information about your visit.</p>
 <h2>Cookies used on this website</h2>
 <p>This website does not use its own cookies that require your consent.{analytics}</p>
-<p>The service area map is displayed from OpenStreetMap, which may process technical connection data in accordance with its own privacy policy.</p>
+<p>If you follow the link to the area map, OpenStreetMap opens and may process technical connection data in accordance with its own privacy policy.</p>
 <h2>How to disable them</h2>
 <p>You can block or delete cookies in your browser settings.</p>"""),
     }
@@ -1372,7 +1409,7 @@ def main():
     urls = [("/", "1.0", "weekly")] + [(f"/{s}/", "0.9", "monthly") for s in SERVICE_PAGES] + [(f"/{z['slug']}/", "0.8", "monthly") for z in ZONES]
     alts = lambda u: "".join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{SITE}{lp(u, l)}"/>' for l in LANGS) + \
         f'<xhtml:link rel="alternate" hreflang="x-default" href="{SITE}{u}"/>'
-    sm = "".join(f"<url><loc>{SITE}{lp(u, l)}</loc><lastmod>{TODAY}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority>{alts(u)}"
+    sm = "".join(f"<url><loc>{SITE}{lp(u, l)}</loc><changefreq>{c}</changefreq><priority>{p}</priority>{alts(u)}"
                  + (f"<image:image><image:loc>{SITE}/img/logo-claro.png</image:loc></image:image>" if u == "/" else "") + "</url>\n"
                  for u, p, c in urls for l in LANGS)
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
